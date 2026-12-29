@@ -2,15 +2,15 @@ import httpx
 from .models import LinkResult, LinkStatus
 
 
-def check_url(url: str) -> LinkResult:
+async def check_url(client: httpx.AsyncClient, url: str) -> LinkResult:
     try:
-        response = httpx.get(
+        response = await client.get(
             url,
             timeout=10,
             follow_redirects=True
         )
         
-        result = LinkResult(
+        return LinkResult(
             url=url, 
             status_code=response.status_code,
             status=classify(response.status_code),
@@ -26,7 +26,7 @@ def check_url(url: str) -> LinkResult:
             source_url=None
         )
     
-    except httpx.ConnectError as e:
+    except httpx.RequestError as e:
          return LinkResult(
             url=url, 
             status_code=None,
@@ -34,8 +34,6 @@ def check_url(url: str) -> LinkResult:
             error=str(e),
             source_url=None
         )
-    
-    return result
 
 def classify(status_code: int) -> LinkStatus:
     if str(status_code).startswith("2"):
